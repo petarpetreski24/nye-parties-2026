@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NYE 2026 · Day parties around Silbo, Skopje</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <h1>Skopje <span class="amp">·</span> 31.12 day parties</h1>
+      <p class="sub">Walking distance from <strong>Silbo</strong>, Debar Maalo. Drag to pan, scroll or pinch to zoom.</p>
+    </div>
+    <div class="legend" aria-label="Legend">
+      <span class="lg"><svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true"><circle r="6.5" class="dot-confirmed"/></svg>Confirmed <b id="countConfirmed">0</b></span>
+      <span class="lg"><svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true"><circle r="6" class="dot-tba"/></svg>TBA <b id="countTba">0</b></span>
+      <span class="lg"><svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true"><path class="dot-home" d="M0,-7.5 L2.1,-2.4 7.5,-2.3 3.3,1.1 4.7,6.6 0,3.6 -4.7,6.6 -3.3,1.1 -7.5,-2.3 -2.1,-2.4Z"/></svg>Silbo</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="map-wrap" aria-label="Sketch map of Skopje">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sketch map with party locations">
+        <defs>
+          <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="7" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+          <pattern id="hatch" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+            <line x1="0" y1="0" x2="0" y2="40" class="hatch-line"/>
+          </pattern>
+        </defs>
+        <g id="scenery"></g>
+        <g id="rings"></g>
+        <g id="pins"></g>
+      </svg>
+
+      <div class="map-ui">
+        <button class="zbtn" id="zoomIn" aria-label="Zoom in">+</button>
+        <button class="zbtn" id="zoomOut" aria-label="Zoom out">−</button>
+        <button class="zbtn small" id="zoomReset" aria-label="Reset view">⟲</button>
+      </div>
+      <div class="compass" aria-hidden="true"><span>N</span><svg width="14" height="22" viewBox="0 0 14 22"><path d="M7 1 L12 20 L7 15 L2 20 Z"/></svg></div>
+      <div class="scalebar" aria-hidden="true"><div class="bar" id="scaleBar"></div><span id="scaleLabel">500 m</span></div>
+
+      <article class="card" id="card" hidden aria-live="polite"></article>
+    </section>
+
+    <aside class="side">
+      <div class="controls">
+        <input id="search" type="search" placeholder="Search place, DJ, music…" autocomplete="off">
+        <div class="chips" role="group" aria-label="Filter by status">
+          <button class="chip on" data-status="confirmed" aria-pressed="true"><i class="c-confirmed"></i>Confirmed</button>
+          <button class="chip on" data-status="tba" aria-pressed="true"><i class="c-tba"></i>TBA</button>
+          <label class="walk">
+            Walk
+            <select id="maxWalk">
+              <option value="999">any</option>
+              <option value="10">≤ 10 min</option>
+              <option value="15">≤ 15 min</option>
+              <option value="20">≤ 20 min</option>
+              <option value="30">≤ 30 min</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <ol class="list" id="list"></ol>
+      <p class="foot">Pins are placed by distance and a rough direction from Silbo, so treat them as a sketch, not GPS. Edit <code>data/parties.js</code> to confirm or add places.</p>
+    </aside>
+  </main>
+
+  <script src="data/parties.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
