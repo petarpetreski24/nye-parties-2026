@@ -9,7 +9,13 @@ No build step and no dependencies: plain HTML, CSS and JavaScript.
 - Click a pin or a list row for details (time, line-up, music, price, booking phone, notes, source).
 - Search, filter by status and limit by walking time from the side panel.
 
-## Run it
+## Live site
+
+https://petarpetreski24.github.io/nye-parties-2026/
+
+Every push to `main` is copied to the `gh-pages` branch by `.github/workflows/pages.yml`, and GitHub Pages serves that branch.
+
+## Run it locally
 
 Open `index.html` through any static server, for example:
 
