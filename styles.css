@@ -85,8 +85,8 @@ body {
 .sk.thin { stroke-width: 1; }
 .sk.mid { stroke-width: 1.4; }
 .sk.faint { stroke: var(--ink-faint); stroke-width: 1.2; }
-.sk.road { stroke: var(--ink-faint); stroke-width: 2.2; stroke-dasharray: 1 6; }
-.river-fill { fill: none; stroke: var(--river); stroke-linecap: round; }
+.river-fill { fill: none; stroke: var(--river); stroke-linecap: round; stroke-linejoin: round; }
+.river-bank { fill: none; stroke: #7f9aa2; stroke-linecap: round; stroke-linejoin: round; }
 .park-fill { fill: var(--park); }
 .hill-fill { fill: var(--hill); }
 .tree { fill: #cdd6b2; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }

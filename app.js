@@ -6,7 +6,10 @@
   var HOME = window.HOME || { name: "Silbo" };
 
   // Map space is in metres around Silbo. SVG y grows downward, so north is negative y.
-  var BOUNDS = { x: -2600, y: -1450, w: 5200, h: 3300 };
+  var BOUNDS = { x: -2150, y: -1650, w: 4850, h: 3150 };
+  var GEO = window.GEO || { river: [], parks: [] };
+  // metres per degree around Skopje (flat projection is fine at this scale)
+  var M_LAT = 110574, M_LON = 111320 * Math.cos((HOME.lat || 42) * Math.PI / 180);
   var EDGE = 110;            // keep off-map pins this far inside the frame
   var METRES_PER_MIN = 62;   // matches the walk times in the data (≈ 610 m in 10 min)
 
@@ -23,7 +26,7 @@
     var r = svg.getBoundingClientRect();
     if (r.width && r.width < 600) {
       var w = 2600, h = w * (r.height / r.width);
-      return { x: 450 - w / 2, y: -150 - h / 2, w: w, h: h };
+      return { x: 350 - w / 2, y: -100 - h / 2, w: w, h: h };
     }
     return Object.assign({}, BOUNDS);
   }
@@ -54,82 +57,76 @@
     }
     return d + (closed ? "Z" : "");
   }
-  function offset(pts, dy) { return pts.map(function (q) { return [q[0], q[1] + dy]; }); }
 
   function position(p) {
+    if (typeof p.lat === "number" && typeof p.lon === "number" && typeof HOME.lat === "number") {
+      return { x: (p.lon - HOME.lon) * M_LON, y: -(p.lat - HOME.lat) * M_LAT };
+    }
     if (typeof p.x === "number" && typeof p.y === "number") return { x: p.x, y: -p.y };
     var r = (p.bearing || 0) * Math.PI / 180;
     return { x: p.distance * Math.sin(r), y: -p.distance * Math.cos(r) };
   }
 
   /* ---------------- scenery ---------------- */
+  // Real shapes (river, parks) come from data/landmarks.js; landmarks are placed at their real spots.
   function drawScenery() {
     var g = el("g", { filter: "url(#rough)" }, gScenery);
 
-    // Vodno, the mountain to the south
-    var hill = [[-2800, 1900], [-2800, 1640], [-2300, 1520], [-1800, 1430], [-1500, 1390], [-1150, 1450], [-700, 1560],
-      [-200, 1610], [300, 1660], [900, 1700], [1500, 1760], [2200, 1790], [2800, 1800], [2800, 1900]];
+    // Vodno, the mountain to the south (just a hint along the bottom edge)
+    var hill = [[-2300, 1700], [-2300, 1420], [-1800, 1340], [-1300, 1300], [-900, 1350], [-400, 1420], [200, 1450],
+      [800, 1475], [1500, 1495], [2300, 1505], [2900, 1515], [2900, 1700]];
     el("path", { d: smooth(hill) + "Z", class: "hill-fill" }, g);
     el("path", { d: smooth(hill) + "Z", fill: "url(#hatch)", opacity: ".6" }, g);
     el("path", { d: smooth(hill.slice(1, -1)), class: "sk mid" }, g);
-    // Millennium Cross on top
-    el("path", { d: "M-1500,1390 V1290 M-1530,1320 H-1470", class: "sk mid" }, g);
+    el("path", { d: "M-1300,1300 V1205 M-1328,1232 H-1272", class: "sk mid" }, g); // Millennium Cross
 
-    // Vardar river
-    var river = [[-2800, -1260], [-1800, -1150], [-1000, -1050], [-400, -950], [100, -820], [500, -600],
-      [850, -300], [1150, -190], [1450, -130], [1850, -140], [2300, -220], [2800, -320]];
-    el("path", { d: smooth(river), class: "river-fill", "stroke-width": "95" }, g);
-    el("path", { d: smooth(offset(river, -48)), class: "sk thin" }, g);
-    el("path", { d: smooth(offset(river, 48)), class: "sk thin" }, g);
-    el("path", { d: "M-2100,-1205 q60,-18 120,0 t120,0 M-1300,-1085 q60,-18 120,0 t120,0 M2050,-180 q60,-18 120,0 t120,0", class: "sk faint" }, g);
+    // Parks (City Park, the zoo, ...)
+    GEO.parks.forEach(function (pts) {
+      el("path", { d: smooth(pts, true), class: "park-fill" }, g);
+      el("path", { d: smooth(pts, true), class: "sk thin" }, g);
+    });
+    [[-520, -1180], [-300, -1000], [-60, -1180], [150, -950], [-700, -950], [330, -1180], [420, -560], [560, -420]]
+      .forEach(function (t, i) { el("circle", { cx: t[0], cy: t[1], r: 30 + (i % 3) * 8, class: "tree" }, g); });
 
-    // City park
-    var park = [[-1250, -820], [-900, -930], [-450, -890], [-120, -780], [-60, -620], [-300, -540], [-750, -520], [-1150, -600]];
-    el("path", { d: smooth(park, true), class: "park-fill" }, g);
-    el("path", { d: smooth(park, true), class: "sk thin" }, g);
-    [[-1050, -700], [-920, -780], [-780, -690], [-640, -800], [-500, -700], [-360, -780], [-250, -650], [-880, -610], [-600, -600]]
-      .forEach(function (t, i) { el("circle", { cx: t[0], cy: t[1], r: 34 + (i % 3) * 8, class: "tree" }, g); });
+    // Vardar: ink banks with pale water inside
+    if (GEO.river.length) {
+      var rd = smooth(GEO.river);
+      el("path", { d: rd, class: "river-bank", "stroke-width": "78" }, g);
+      el("path", { d: rd, class: "river-fill", "stroke-width": "66" }, g);
+    }
 
-    // a few main streets, just as faint guides
-    el("path", { d: smooth([[-2800, -300], [-1800, -290], [-900, -300], [-200, -250], [400, -170], [900, -110]]), class: "sk road" }, g);
-    el("path", { d: smooth([[-2800, 380], [-1700, 330], [-800, 260], [0, 180], [600, 120], [1000, 60]]), class: "sk road" }, g);
-    el("path", { d: smooth([[1050, 0], [1120, 400], [1180, 900], [1230, 1450]]), class: "sk road" }, g);
-    el("path", { d: smooth([[-60, -560], [-20, 0], [40, 600], [120, 1300]]), class: "sk road" }, g);
-
-    // Stone Bridge
-    el("path", { d: "M1105,-275 L1150,-120 M1165,-285 L1210,-128", class: "sk mid" }, g);
-    el("path", { d: "M1118,-232 q28,-10 56,0 M1132,-182 q28,-10 56,0", class: "sk thin" }, g);
+    // Stone Bridge, across the river
+    el("path", { d: "M1250,385 L1365,275 M1268,405 L1385,295", class: "sk mid" }, g);
 
     // Macedonia Square with the column
-    el("rect", { x: 1010, y: -60, width: 220, height: 150, rx: 10, class: "sk thin" }, g);
-    el("path", { d: "M1120,40 V-30 M1100,40 H1140 M1112,-30 h16", class: "sk mid" }, g);
-    el("circle", { cx: 1120, cy: -42, r: 12, class: "sk thin" }, g);
+    el("rect", { x: 1075, y: 395, width: 200, height: 170, rx: 10, class: "sk thin" }, g);
+    el("path", { d: "M1175,520 V445 M1155,520 H1195 M1167,445 h16", class: "sk mid" }, g);
+    el("circle", { cx: 1175, cy: 432, r: 12, class: "sk thin" }, g);
 
     // Kale fortress
-    el("path", { d: "M1180,-520 V-600 h40 v-25 h30 v25 h40 v-25 h30 v25 h40 v-25 h30 v25 h40 V-520 Z", class: "sk mid" }, g);
-    el("path", { d: "M1170,-520 q180,40 360,0", class: "sk thin" }, g);
+    el("path", { d: "M1180,-30 V-110 h40 v-25 h30 v25 h40 v-25 h30 v25 h40 v-25 h30 v25 h40 V-30 Z", class: "sk mid" }, g);
 
     // Old Bazaar: dome + minaret
-    el("path", { d: "M1720,-400 h170 M1740,-400 v-40 a65,65 0 0 1 130,0 v40 M1805,-505 v-22", class: "sk mid" }, g);
-    el("path", { d: "M1930,-400 V-600 l15,-45 l15,45 V-400 M1925,-560 h40", class: "sk mid" }, g);
+    el("path", { d: "M1560,-120 h170 M1580,-120 v-40 a65,65 0 0 1 130,0 v40 M1645,-225 v-22", class: "sk mid" }, g);
+    el("path", { d: "M1770,-120 V-320 l15,-45 l15,45 V-120 M1765,-280 h40", class: "sk mid" }, g);
 
     // Labels (not filtered, so the text stays crisp)
     var labels = [
-      ["DEBAR MAALO", -330, 185, 92, "big"],
-      ["Bunjakovec", -470, -360, 78],
-      ["Gradski park", -820, -470, 72],
-      ["Karposh", -1700, -60, 88],
-      ["Taftalidze", -1650, 700, 80],
-      ["Kozle", -980, 1360, 76],
-      ["Kapishtec", -280, 880, 76],
-      ["Centar", 1330, 300, 92],
-      ["Kale", 1240, -670, 72],
-      ["Čaršija", 1700, -700, 78],
-      ["Pajko Maalo", 1520, 1080, 72],
-      ["Madzhir Maalo", 1900, 780, 72],
-      ["Vodno", -1350, 1600, 84],
-      ["Vardar", -1720, -1290, 80, "water"],
-      ["Vardar", 1650, -250, 66, "water"]
+      ["DEBAR MAALO", 120, 170, 80, "big"],
+      ["Bunjakovec", -560, 230, 70],
+      ["Gradski park", -480, -820, 76],
+      ["Karposh", -1250, -520, 84],
+      ["Taftalidze", -2050, 120, 70],
+      ["Kozle", -1750, 700, 72],
+      ["Kapishtec", -420, 720, 72],
+      ["Centar", 900, 760, 88],
+      ["Kale", 1210, -180, 68],
+      ["Čaršija", 1600, -400, 72],
+      ["Pajko Maalo", 1700, 480, 64],
+      ["Madzhir Maalo", 1900, 880, 64],
+      ["Vodno", -1150, 1460, 80],
+      ["Vardar", -1900, -1180, 76, "water"],
+      ["Vardar", 2050, 680, 64, "water"]
     ];
     labels.forEach(function (l) {
       var t = el("text", { x: l[1], y: l[2], "font-size": l[3], class: "place-label " + (l[4] || "") }, gScenery);
